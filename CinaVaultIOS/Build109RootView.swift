@@ -251,8 +251,8 @@ private struct Build109AIView: View {
 
                 Section("Library health") {
                     LabeledContent("Media records", value: String(model.library.count))
-                    LabeledContent("Missing artwork", value: String(model.library.filter { $0.artworkUrl?.isEmpty != false }.count))
-                    LabeledContent("Unverified", value: String(model.library.filter { !$0.verified }.count))
+                    LabeledContent("Missing artwork", value: String(model.libraryCounts.missingArtworkOrEmpty))
+                    LabeledContent("Unverified", value: String(model.libraryCounts.unverified))
                 }
             }
             .navigationTitle("AI Autopilot")

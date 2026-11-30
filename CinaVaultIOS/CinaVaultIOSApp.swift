@@ -29,7 +29,11 @@ struct CinaVaultIOSApp: App {
                 .background(CVColor.ink)
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
-                    case .active: RecoveryMonitor.markActive()
+                    case .active:
+                        RecoveryMonitor.markActive()
+                        // F4: the 5-minute timer does not run while suspended,
+                        // so refresh on foreground return when stale (> 60 s).
+                        Task { await model.refreshIfStale() }
                     case .background: RecoveryMonitor.markCleanBackground()
                     case .inactive: break
                     @unknown default: break
