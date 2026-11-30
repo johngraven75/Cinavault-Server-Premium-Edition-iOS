@@ -23,6 +23,18 @@ struct PortraitPose: Equatable {
     var blink = 0.0
     var brow = 0.0
     var mouth = 0.0
+
+    /// True when every component is within `tolerance` of the other pose.
+    /// The renderer uses this to skip a full vertex recompute while the
+    /// pose has barely moved (slow idle sway between frames).
+    func isClose(to other: PortraitPose, tolerance: Double = 0.002) -> Bool {
+        abs(yaw - other.yaw) <= tolerance
+            && abs(pitch - other.pitch) <= tolerance
+            && abs(roll - other.roll) <= tolerance
+            && abs(blink - other.blink) <= tolerance
+            && abs(brow - other.brow) <= tolerance
+            && abs(mouth - other.mouth) <= tolerance
+    }
 }
 
 enum AgentMood: Equatable {
