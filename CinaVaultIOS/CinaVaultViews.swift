@@ -1,4 +1,5 @@
 import AVKit
+import Combine
 import SwiftUI
 import UIKit
 
@@ -582,14 +583,17 @@ private struct AuthenticatedArtwork: View {
             }
         }
         .clipped()
+        // Keyed on the per-item artwork revision (F1): the task restarts only
+        // when this item's own artwork changes, never on an unrelated refresh.
+        // The image comes from the memory/disk cache, downsampled off the
+        // main actor, so a cache hit never re-downloads or full-res decodes.
         .task(id: ArtworkRequestIdentity(
             mediaKey: item.mediaKey,
             artworkPath: item.artworkUrl,
-            refreshRevision: model.artworkRefreshRevision
+            refreshRevision: model.artworkRevision(for: item)
         )) {
             image = nil
-            guard let data = try? await model.artworkData(for: item) else { return }
-            image = UIImage(data: data)
+            image = await model.artworkImage(for: item)
         }
     }
 }
@@ -600,6 +604,40 @@ private struct PlayerView: View {
     @State private var player: AVPlayer?
     @State private var grant: CastGrant?
     @State private var playbackError: String?
+    @State private var statusCancellable: AnyCancellable?
+    @State private var failureObserver: NSObjectProtocol?
+
+    /// Stops observing the current player/item so a stale failure cannot
+    /// surface after the user has moved to another card.
+    private func stopObservingPlayback() {
+        statusCancellable?.cancel()
+        statusCancellable = nil
+        if let observer = failureObserver {
+            NotificationCenter.default.removeObserver(observer)
+            failureObserver = nil
+        }
+    }
+
+    /// Surfaces player/item failures (F6): a failed status or a
+    /// failed-to-play notification now reports instead of stalling silently.
+    private func observePlayback(_ player: AVPlayer, item: AVPlayerItem) {
+        statusCancellable = player.publisher(for: \.status).sink { status in
+            if status == .failed {
+                playbackError = player.error?.localizedDescription
+                    ?? "Playback failed for this media."
+            }
+        }
+        failureObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemFailedToPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { notification in
+            let underlying = (notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)
+                ?? player.currentItem?.error
+            playbackError = underlying?.localizedDescription
+                ?? "Playback failed for this media."
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -654,25 +692,42 @@ private struct PlayerView: View {
         }
         .task(id: model.selectedMedia?.mediaKey) {
             player?.pause()
-            player = nil
+            stopObservingPlayback()
             grant = nil
             playbackError = nil
             guard let media = model.selectedMedia,
                   let session = model.session else { return }
             do {
+                // The grant is cached per mediaKey until its expiresAt (F6c),
+                // so a repeat open costs no round-trip.
                 let newGrant = try await model.createCastGrant(for: media)
+                // Tapping through several cards leaves stale grant requests
+                // racing; a cancelled task must not build a player (F6).
+                try Task.checkCancellation()
                 guard let url = resolvedHTTPSURL(newGrant.streamUrl, baseURL: session.endpoint) else {
                     throw CinaVaultAPIError.insecureURL
                 }
                 grant = newGrant
-                let newPlayer = AVPlayer(url: url)
-                player = newPlayer
-                newPlayer.play()
+                let item = AVPlayerItem(url: url)
+                if let existingPlayer = player {
+                    // Reuse the player across items instead of recreating it
+                    // per card (F6); only the item is replaced.
+                    existingPlayer.replaceCurrentItem(with: item)
+                } else {
+                    player = AVPlayer(playerItem: item)
+                }
+                guard let currentPlayer = player else { return }
+                observePlayback(currentPlayer, item: item)
+                currentPlayer.play()
             } catch {
+                if Task.isCancelled { return }
                 playbackError = error.localizedDescription
             }
         }
-        .onDisappear { player?.pause() }
+        .onDisappear {
+            player?.pause()
+            stopObservingPlayback()
+        }
     }
 }
 
@@ -814,9 +869,9 @@ private struct IntelligenceView: View {
                 .cvPanel(accent: CVColor.cyan)
 
                 HStack(spacing: 10) {
-                    StatusChip(value: String(model.library.filter { $0.artworkUrl == nil }.count), label: "Artwork", accent: CVColor.magenta)
-                    StatusChip(value: String(model.library.filter { !$0.verified }.count), label: "Unverified", accent: CVColor.solar)
-                    StatusChip(value: String(model.library.filter(\.favorite).count), label: "Priority", accent: CVColor.emerald)
+                    StatusChip(value: String(model.libraryCounts.missingArtwork), label: "Artwork", accent: CVColor.magenta)
+                    StatusChip(value: String(model.libraryCounts.unverified), label: "Unverified", accent: CVColor.solar)
+                    StatusChip(value: String(model.libraryCounts.favorites), label: "Priority", accent: CVColor.emerald)
                 }
 
                 Button { model.runAutopilotNow() } label: {

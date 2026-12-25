@@ -70,6 +70,15 @@ final class PortraitRenderer: NSObject, MTKViewDelegate {
     private let mesh: PortraitMesh
     private let view: PortraitView
     private let startTime = CACurrentMediaTime()
+    /// One reusable vertex buffer (F5): allocated once in `init` and updated
+    /// in place per frame, instead of a fresh `MTLBuffer` at 30 fps.
+    private let vertexBuffer: MTLBuffer
+    private let vertexByteCount: Int
+    /// Last pose + vertices (F5): the full 1089-vertex recompute is skipped
+    /// while the pose has barely moved (slow idle sway), reusing the
+    /// previous frame's vertices.
+    private var lastPose: PortraitPose?
+    private var lastVertices: [Float]?
 
     var mood: AgentMood = .idle
     var reduceMotion = false
@@ -99,6 +108,11 @@ final class PortraitRenderer: NSObject, MTKViewDelegate {
             length: indices.count * MemoryLayout<UInt16>.stride,
             options: .storageModeShared
         ) else { return nil }
+        // Fixed-size vertex buffer, reused every frame (F5).
+        let vertexByteCount = mesh.vertexCount * PortraitMesh.floatsPerVertex * MemoryLayout<Float>.stride
+        guard let vertexBuffer = device.makeBuffer(length: vertexByteCount, options: .storageModeShared) else {
+            return nil
+        }
 
         self.device = device
         self.queue = queue
@@ -108,6 +122,8 @@ final class PortraitRenderer: NSObject, MTKViewDelegate {
         self.indexBuffer = indexBuffer
         indexCount = indices.count
         self.mesh = mesh
+        self.vertexBuffer = vertexBuffer
+        self.vertexByteCount = vertexByteCount
         view = PortraitMath.view(calibration, aspect: aspect)
         super.init()
     }
@@ -122,14 +138,19 @@ final class PortraitRenderer: NSObject, MTKViewDelegate {
         let seconds = CACurrentMediaTime() - startTime
         let mouth = mood == .speaking ? PortraitMath.speechMouth(seconds) : 0
         let pose = PortraitMath.pose(mood, seconds: seconds, mouth: mouth, reduceMotion: reduceMotion)
-        let vertices = mesh.vertices(for: pose)
-        guard let vertexBuffer = device.makeBuffer(
-            bytes: vertices,
-            length: vertices.count * MemoryLayout<Float>.stride,
-            options: .storageModeShared
-        ) else {
-            encoder.endEncoding()
-            return
+        // Reuse the previous frame's vertices while the pose has barely
+        // moved (F5); otherwise recompute and remember this frame.
+        let vertices: [Float]
+        if let lastPose, let lastVertices, pose.isClose(to: lastPose) {
+            vertices = lastVertices
+        } else {
+            vertices = mesh.vertices(for: pose)
+            lastPose = pose
+            lastVertices = vertices
+        }
+        // Update the reusable buffer in place (F5) instead of allocating.
+        vertices.withUnsafeBytes { bytes in
+            vertexBuffer.contents().copyMemory(from: bytes.baseAddress!, byteCount: vertexByteCount)
         }
 
         // Fit the framed close-up's height to the view; the photo is `aspect` wide per unit high.

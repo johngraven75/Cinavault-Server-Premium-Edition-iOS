@@ -75,6 +75,12 @@ actor CinaVaultAPI {
     /// The agent may search the library a few times before it answers, so its
     /// requests get longer timeouts than the rest of the API.
     private let agentSession: URLSession
+    /// Artwork only (F1): a bounded URLCache + cache-friendly policy. Auth,
+    /// library, and control JSON stay no-store on `urlSession`; posters are
+    /// the one payload where re-downloading on every refresh is pure waste.
+    /// The `ArtworkCache` disk store is the reliable layer (it does not depend
+    /// on the server sending cache headers); this session cache is a bonus.
+    private let artworkSession: URLSession
 
     init() {
         let configuration = URLSessionConfiguration.ephemeral
@@ -101,6 +107,22 @@ actor CinaVaultAPI {
         agentConfiguration.waitsForConnectivity = true
         agentSession = URLSession(
             configuration: agentConfiguration,
+            delegate: SecureRedirectDelegate(),
+            delegateQueue: nil
+        )
+        let artworkConfiguration = URLSessionConfiguration.default
+        artworkConfiguration.requestCachePolicy = .returnCacheDataElseLoad
+        artworkConfiguration.urlCache = URLCache(
+            memoryCapacity: 20 * 1024 * 1024,
+            diskCapacity: 200 * 1024 * 1024,
+            diskPath: "CinaVaultArtworkURLCache"
+        )
+        artworkConfiguration.httpCookieStorage = nil
+        artworkConfiguration.timeoutIntervalForRequest = 20
+        artworkConfiguration.timeoutIntervalForResource = 60
+        artworkConfiguration.waitsForConnectivity = true
+        artworkSession = URLSession(
+            configuration: artworkConfiguration,
             delegate: SecureRedirectDelegate(),
             delegateQueue: nil
         )
@@ -252,10 +274,13 @@ actor CinaVaultAPI {
         let url = try resolve(baseURL: session.endpoint, path: path)
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        // Artwork is cacheable (F1): serve the cached copy when present, load
+        // otherwise. No `no-store` here — that header stays on auth/library/
+        // control JSON only. The ArtworkCache disk store is the layer that
+        // guarantees a hit even when the server sends no cache headers.
+        request.cachePolicy = .returnCacheDataElseLoad
         request.setValue("Bearer \(session.token)", forHTTPHeaderField: "Authorization")
-        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
-        let (data, response) = try await urlSession.data(for: request)
+        let (data, response) = try await artworkSession.data(for: request)
         try validate(response: response, data: data)
         return data
     }

@@ -3,11 +3,11 @@
   "contractId": "cinavault-platform-parity-v1",
   "reference": {
     "repository": "johngraven75/CinaVault-Premium",
-    "release": "v2.1.7-beta-3",
-    "displayName": "v2.1.7 Beta 3 Build 217",
+    "release": "v2.1.7-beta-7",
+    "displayName": "v2.1.7 Beta 7 Build 219",
     "semanticVersion": "2.1.7",
     "platform": "windows",
-    "mainCommit": "7bd0b75c"
+    "mainCommit": "2a7638dd"
   },
   "includedRepositories": [
     "johngraven75/CinaVault-Premium",
@@ -133,8 +133,8 @@
       "requiredOutcome": "Design, functions, and user-visible options are compared against this contract in CI before release."
     }
   ],
-  "beta3PortStatus": {
-    "note": "iOS is a Swift remote client of the Windows Premium server, not the Windows server itself. This section records what beta-3 actually carries over to iOS and what remains left behind; it does not claim a full duplicate.",
+  "beta7PortStatus": {
+    "note": "iOS is a Swift remote client of the Windows Premium server, not the Windows server itself. This section records what Beta 7 actually carries over to iOS and what remains left behind; it does not claim a full duplicate.",
     "iosBundleUnchanged": "1.0.3 (1003), simulator-only unsigned test build. Only the Windows reference it pairs to moves, not the iOS bundle identity.",
     "carriedOverViaServer": [
       "authenticated-library",
@@ -142,11 +142,14 @@
       "authenticated-byte-range-streaming",
       "opaque-media-identifiers",
       "casting-playback-handoff",
-      "agent chat and agent face (read-only from the phone)"
+      "agent chat and agent face (read-only from the phone)",
+      "vision-id poster and metadata verification results (both verification passes run automatically on the Windows server since Beta 7; results arrive through the library feed and provider readiness)"
     ],
     "clientScaffoldOnly": [
-      "control destinations (sources, downloads, live-tv, server, security, remote, advanced, cloud-nas, extensions) render the authenticated server control snapshot or a CONTROL ENDPOINT PENDING state; the Windows beta-3 server exposes no /api/control/snapshot endpoint, so these are scaffold, not live controls",
-      "single spatial dark theme matching the Windows accent set; no theme picker"
+      "control destinations (sources, downloads, live-tv, server, security, remote, advanced, cloud-nas, extensions) render the authenticated server control snapshot or a CONTROL ENDPOINT PENDING state; the Windows server exposes no /api/control/snapshot endpoint, so these are scaffold, not live controls"
+    ],
+    "portedToClient": [
+      "Phase 7 skin family shipping in Beta 7 Build 219: selectable themes in Settings > Appearance - Aurum Noir (default), Neon Dynasty, Aurora Royale, plus the previous fixed look preserved as Spatial Neon; drifting-glow background and glass panels follow the active theme"
     ],
     "leftBehind": [
       "per-card Check metadata / Unmatch / Delete (3-dot) actions",
@@ -155,7 +158,9 @@
       "Google Drive OAuth and Drive listing/ingestion",
       "adult-provider gating and store-safe filtering as client behaviour (gating, if any, lives server-side only)",
       "player transcoding, resume, skip intro/credits, and Next Up (iOS plays the granted stream directly with AVPlayer)",
-      "local scanning, local sources, downloads, Live TV playback, and server administration as local features"
+      "local scanning, local sources, downloads, Live TV playback, and server administration as local features",
+      "Beta 7 redesign shell: streaming-style Home rebuild, household profiles / Who's Watching gate, TV lean-back suggestion, conversational (natural-language) search (iOS keeps its own tab shell and search; only the skin was carried over)",
+      "Windows Mica / transparent-window backdrop (no iOS equivalent)"
     ]
   },
   "changePolicy": {

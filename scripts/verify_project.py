@@ -183,6 +183,10 @@ require_all(
         "CVColor.ink",
         "electric" if False else "CVColor.cyan",
         "accessibilityReduceMotion" if False else "motionEnabled",
+        "CVThemeStore",
+        "aurumNoir",
+        "neonDynasty",
+        "auroraRoyale",
     ],
 )
 require_all(
@@ -217,7 +221,7 @@ require_all(
 require_all("CinaVaultIOS/Build109RootView.swift", ["AgentView(model: model)"])
 
 release_source = read("CinaVaultIOS/CinaVaultRelease.swift")
-if 'static let displayName = "v2.1.7 Beta 3 Build 217"' not in release_source:
+if 'static let displayName = "v2.1.7 Beta 7 Build 219"' not in release_source:
     errors.append("CinaVaultRelease.displayName must name the matching Windows release")
 for stale in ("v2.12 Build 1.12", "2.0.12 (112)"):
     if stale in read("CinaVaultIOS/Build109RootView.swift"):
@@ -232,14 +236,14 @@ if contract_text:
     else:
         expected_reference = {
             "repository": "johngraven75/CinaVault-Premium",
-            "release": "v2.1.7-beta-3",
-            "displayName": "v2.1.7 Beta 3 Build 217",
+            "release": "v2.1.7-beta-7",
+            "displayName": "v2.1.7 Beta 7 Build 219",
             "semanticVersion": "2.1.7",
             "platform": "windows",
-            "mainCommit": "7bd0b75c",
+            "mainCommit": "2a7638dd",
         }
         if contract.get("reference") != expected_reference:
-            errors.append("iOS parity contract must reference current Windows v2.1.7-beta-3")
+            errors.append("iOS parity contract must reference current Windows v2.1.7-beta-7")
         included = contract.get("includedRepositories")
         expected = [
             "johngraven75/CinaVault-Premium",
@@ -268,7 +272,7 @@ if contract_text:
 
 require_all(
     "CinaVaultIOS/PlatformParity.swift",
-    ["Beta3PortEntry", "leftBehind", "PlatformParityView"],
+    ["Beta7PortEntry", "leftBehind", "PlatformParityView"],
 )
 require_all(
     "CinaVaultIOS/Build109RootView.swift",

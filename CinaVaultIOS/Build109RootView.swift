@@ -251,8 +251,8 @@ private struct Build109AIView: View {
 
                 Section("Library health") {
                     LabeledContent("Media records", value: String(model.library.count))
-                    LabeledContent("Missing artwork", value: String(model.library.filter { $0.artworkUrl?.isEmpty != false }.count))
-                    LabeledContent("Unverified", value: String(model.library.filter { !$0.verified }.count))
+                    LabeledContent("Missing artwork", value: String(model.libraryCounts.missingArtworkOrEmpty))
+                    LabeledContent("Unverified", value: String(model.libraryCounts.unverified))
                 }
             }
             .navigationTitle("AI Autopilot")
@@ -285,6 +285,7 @@ private struct Build109SecurityView: View {
 
 private struct Build109SettingsView: View {
     @ObservedObject var model: CinaVaultModel
+    @EnvironmentObject private var themeStore: CVThemeStore
 
     var body: some View {
         NavigationStack {
@@ -292,6 +293,14 @@ private struct Build109SettingsView: View {
                 Section("Build") {
                     LabeledContent("Release", value: CinaVaultRelease.displayName)
                     LabeledContent("Version", value: CinaVaultRelease.bundleVersion)
+                }
+                Section("Appearance") {
+                    Picker("Theme", selection: $themeStore.themeID) {
+                        ForEach(CVThemeID.allCases) { theme in
+                            Text(theme.displayName).tag(theme)
+                        }
+                    }
+                    LabeledContent("Windows skin", value: "Phase 7 family (Beta 7)")
                 }
                 Section("Platform parity") {
                     NavigationLink("Windows parity status") { PlatformParityView() }

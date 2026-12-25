@@ -19,17 +19,24 @@ private enum RecoveryMonitor {
 struct CinaVaultIOSApp: App {
     @UIApplicationDelegateAdaptor(CinaVaultAppDelegate.self) private var appDelegate
     @StateObject private var model = CinaVaultModel()
+    @ObservedObject private var themeStore = CVThemeStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var recoveryDiagnostic: String? = RecoveryMonitor.beginLaunch()
 
     var body: some Scene {
         WindowGroup {
             Build109RootView(model: model, recoveryDiagnostic: $recoveryDiagnostic)
+                .environmentObject(themeStore)
+                .id(themeStore.themeID)
                 .preferredColorScheme(.dark)
                 .background(CVColor.ink)
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
-                    case .active: RecoveryMonitor.markActive()
+                    case .active:
+                        RecoveryMonitor.markActive()
+                        // F4: the 5-minute timer does not run while suspended,
+                        // so refresh on foreground return when stale (> 60 s).
+                        Task { await model.refreshIfStale() }
                     case .background: RecoveryMonitor.markCleanBackground()
                     case .inactive: break
                     @unknown default: break

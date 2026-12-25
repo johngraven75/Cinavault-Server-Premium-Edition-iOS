@@ -179,7 +179,9 @@ private struct PortraitHeadView: UIViewRepresentable {
         }
         context.coordinator.renderer?.mood = mood
         context.coordinator.renderer?.reduceMotion = reduceMotion
-        (container.subviews.first as? MTKView)?.preferredFramesPerSecond = reduceMotion ? 10 : 30
+        // Idle head runs at 15 fps instead of 30 (F5); reduced motion stays 10.
+        (container.subviews.first as? MTKView)?.preferredFramesPerSecond =
+            reduceMotion ? 10 : (mood == .idle ? 15 : 30)
     }
 
     private func install(in container: UIView, coordinator: Coordinator) {
