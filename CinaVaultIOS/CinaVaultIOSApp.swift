@@ -19,12 +19,15 @@ private enum RecoveryMonitor {
 struct CinaVaultIOSApp: App {
     @UIApplicationDelegateAdaptor(CinaVaultAppDelegate.self) private var appDelegate
     @StateObject private var model = CinaVaultModel()
+    @ObservedObject private var themeStore = CVThemeStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var recoveryDiagnostic: String? = RecoveryMonitor.beginLaunch()
 
     var body: some Scene {
         WindowGroup {
             Build109RootView(model: model, recoveryDiagnostic: $recoveryDiagnostic)
+                .environmentObject(themeStore)
+                .id(themeStore.themeID)
                 .preferredColorScheme(.dark)
                 .background(CVColor.ink)
                 .onChange(of: scenePhase) { _, phase in
