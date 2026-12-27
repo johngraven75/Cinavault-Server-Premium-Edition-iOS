@@ -6,7 +6,7 @@ import Foundation
 ///
 /// Pairing history: this was "v1.0.3 Pre-Beta Build 103", then paired to
 /// Windows v2.1.7-beta-3. It now pairs to Windows v2.1.7-beta-7
-/// (main commit 2a7638dd), the redesign release: "v2.1.7 Beta 7 Build 219"
+/// (main commit 2991d7e8), the redesign release: "v2.1.7 Beta 7 Build 219"
 /// is the published release name and tag, so the display name follows it
 /// exactly.
 ///

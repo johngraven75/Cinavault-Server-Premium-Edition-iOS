@@ -240,7 +240,7 @@ if contract_text:
             "displayName": "v2.1.7 Beta 7 Build 219",
             "semanticVersion": "2.1.7",
             "platform": "windows",
-            "mainCommit": "2a7638dd",
+            "mainCommit": "2991d7e8",
         }
         if contract.get("reference") != expected_reference:
             errors.append("iOS parity contract must reference current Windows v2.1.7-beta-7")

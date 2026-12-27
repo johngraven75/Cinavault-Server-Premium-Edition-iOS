@@ -6,7 +6,7 @@ and installation notes. Physical-device and App Store distribution still
 requires Apple signing credentials and provisioning.
 
 Windows pairing: this iOS build pairs to Windows CinaVault-Premium
-v2.1.7-beta-7 (main commit 2a7638dd); see docs/platform-parity.json and
+v2.1.7-beta-7 (main commit 2991d7e8); see docs/platform-parity.json and
 Settings > Platform parity for what Beta 7 carries over and what remains
 explicitly left behind. The iOS bundle identity is unchanged by that pairing.
 
